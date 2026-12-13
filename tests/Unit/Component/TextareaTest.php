@@ -447,4 +447,18 @@ final class TextareaTest extends TestCase
         $this->assertStringContainsString('✗ Invalid value', $output);
         $this->assertStringContainsString('(3/50)', $output);
     }
+
+    public function testEscCancelsAndCtrlDStillSubmitsWhenEscIsAllowed() : void
+    {
+        $textarea = new Textarea('Notes:', 'text', allowEsc: true);
+        $this->assertStringContainsString('Ctrl+D to submit, ESC to cancel', $textarea->render());
+        $textarea->handleKey(Key::Esc);
+        $this->assertTrue($textarea->isCancelled());
+        $this->assertNull($textarea->getResult());
+
+        $textarea = new Textarea('Notes:', 'text', allowEsc: true);
+        $textarea->handleKey("\x04");
+        $this->assertTrue($textarea->isDone());
+        $this->assertSame('text', $textarea->getResult());
+    }
 }

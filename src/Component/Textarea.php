@@ -24,7 +24,7 @@ class Textarea extends AbstractComponent
     protected ?int $maxLength;
     protected int $rows;
     protected int $cols;
-    protected string $instruction;
+    protected ?string $instruction;
     protected int $scrollOffset = 0;
 
     /**
@@ -35,7 +35,8 @@ class Textarea extends AbstractComponent
      * @param  int|null                  $maxLength   Maximum allowed character length.
      * @param  int                       $rows        Number of visible text rows inside the box (minimum 1, defaults to 5).
      * @param  int                       $cols        Inner width of visible text rows (minimum 10, defaults to 50).
-     * @param  string                    $instruction Instruction hint displayed below the textarea.
+     * @param  string|null               $instruction Instruction hint displayed below the textarea.
+     * @param  bool                      $allowEsc    Whether Esc cancels instead of submitting; Ctrl+D always submits.
      * @throws \InvalidArgumentException If rows < 1, cols < 10, or maxLength < 1.
      */
     public function __construct(
@@ -46,7 +47,8 @@ class Textarea extends AbstractComponent
         ?int $maxLength = null,
         int $rows = 5,
         int $cols = 50,
-        string $instruction = 'Enter for new line, Esc to submit'
+        ?string $instruction = null,
+        bool $allowEsc = false
     ) {
         if ($rows < 1) {
             throw new \InvalidArgumentException("Textarea rows must be at least 1, {$rows} given.");
@@ -67,12 +69,17 @@ class Textarea extends AbstractComponent
         $this->rows = $rows;
         $this->cols = $cols;
         $this->instruction = $instruction;
+        $this->allowEsc = $allowEsc;
 
         $this->adjustScrollOffset();
     }
 
     public function handleKey(Key|string $key) : void
     {
+        if ($this->handleCancel($key)) {
+            return;
+        }
+
         $this->errorMessage = null; // Clear previous error on key press
 
         if (Key::Esc === $key || "\x04" === $key) {
@@ -165,8 +172,12 @@ class Textarea extends AbstractComponent
         }
     }
 
-    public function getResult() : string
+    public function getResult() : ?string
     {
+        if ($this->cancelled) {
+            return null;
+        }
+
         return $this->value;
     }
 
@@ -365,7 +376,9 @@ class Textarea extends AbstractComponent
         }
         $lines[] = $bottomBorder;
 
-        $info = $this->instruction;
+        $info = $this->instruction ?? ($this->allowEsc
+            ? 'Enter for new line, Ctrl+D to submit' . $this->escHint()
+            : 'Enter for new line, Esc to submit');
         if (null !== $this->maxLength) {
             $info .= ' (' . mb_strlen($this->value) . '/' . $this->maxLength . ')';
         }
