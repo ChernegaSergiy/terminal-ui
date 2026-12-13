@@ -24,7 +24,8 @@ class Menu extends AbstractComponent
      *
      * @param string        $title                 The title of the menu.
      * @param array<string> $items                 An array of menu items (strings).
-     * @param string        $navigationInstruction
+     * @param string|null   $navigationInstruction Instructions displayed below the items; a default is shown when null.
+     * @param bool          $allowEsc              Whether Esc cancels the menu.
      */
     public function __construct(
         string $title,
