@@ -48,7 +48,7 @@ try {
     echo "\nResult:\n";
     echo "  email:    " . (string) $results['email'] . "\n";
     echo "  password: " . str_repeat('*', mb_strlen((string) $results['password'])) . "\n";
-    echo "  note:     " . (string) $results['note'] . "\n";
+    echo "  note:     " . str_replace("\n", "\n" . str_repeat(' ', 12), (string) $results['note']) . "\n";
     echo "  remember: " . ($results['remember'] ? 'yes' : 'no') . "\n";
 } catch (SignalException $e) {
     echo "\n";
