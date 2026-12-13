@@ -17,7 +17,7 @@ class Slider extends AbstractComponent
     private int $value;
     private int $step;
     private string $typed = '';
-    private string $changeValueInstruction;
+    private ?string $changeValueInstruction;
     private string $quickInputInstruction;
 
     /**
@@ -36,8 +36,9 @@ class Slider extends AbstractComponent
         int $max,
         ?int $default = null,
         int $step = 1,
-        string $changeValueInstruction = '← → to change the value, Enter to confirm',
-        string $quickInputInstruction = 'Or type a digit for quick input'
+        ?string $changeValueInstruction = null,
+        string $quickInputInstruction = 'Or type a digit for quick input',
+        bool $allowEsc = false
     ) {
         if ($min > $max) {
             throw new \InvalidArgumentException("Slider minimum ({$min}) must not exceed its maximum ({$max}).");
@@ -53,10 +54,15 @@ class Slider extends AbstractComponent
         $this->step = $step;
         $this->changeValueInstruction = $changeValueInstruction;
         $this->quickInputInstruction = $quickInputInstruction;
+        $this->allowEsc = $allowEsc;
     }
 
     public function handleKey(Key|string $key) : void
     {
+        if ($this->handleCancel($key)) {
+            return;
+        }
+
         if (Key::Left === $key || Key::Right === $key) {
             $this->typed = '';
             $this->value = Key::Left === $key
@@ -87,6 +93,10 @@ class Slider extends AbstractComponent
 
     public function getResult() : mixed
     {
+        if ($this->cancelled) {
+            return null;
+        }
+
         return $this->value;
     }
 
@@ -111,7 +121,7 @@ class Slider extends AbstractComponent
             '',
             Ansi::style(Ansi::BOLD_YELLOW, (string) $this->value) . " / {$this->max}",
             '',
-            Ansi::style(Ansi::GRAY, $this->changeValueInstruction),
+            Ansi::style(Ansi::GRAY, $this->changeValueInstruction ?? '← → to change the value, Enter to confirm' . $this->escHint()),
             Ansi::style(Ansi::GRAY, $this->quickInputInstruction),
         ]);
     }
