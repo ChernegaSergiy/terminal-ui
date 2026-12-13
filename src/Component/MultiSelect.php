@@ -33,7 +33,8 @@ class MultiSelect extends AbstractComponent
      * @param array<int, int|string>    $default     Keys/indices pre-selected by default.
      * @param int|null                  $min         Minimum required number of selected items.
      * @param int|null                  $max         Maximum allowed number of selected items.
-     * @param string                    $instruction Instructions displayed below the list.
+     * @param string|null               $instruction Instructions displayed below the list; a default is shown when null.
+     * @param bool                      $allowEsc    Whether Esc cancels the selection.
      */
     public function __construct(
         string $title,
