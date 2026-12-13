@@ -154,7 +154,7 @@ An interactive component designed for selecting a numeric value within a defined
     -   `$max` (int): The maximum allowed value for the slider.
     -   `$default` (int|null): The initial value of the slider. If `null`, it defaults to `$min`.
     -   `$step` (int): The increment/decrement amount when adjusting the slider value.
-    -   `$changeValueInstruction` (string|null): Optional. The instruction message for changing the value (default: '← → to change the value, Enter to confirm').
+    -   `$changeValueInstruction` (string|null): Optional. The instruction message for changing the value (default: `'← → to change the value, Enter to confirm'`, with `', ESC to cancel'` appended when `allowEsc` is true).
     -   `$quickInputInstruction` (string): Optional. The instruction message for quick input (default: 'Or type a digit for quick input').
 
 ### `NumberInput` Class
