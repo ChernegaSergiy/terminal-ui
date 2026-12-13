@@ -139,7 +139,7 @@ The `Form` class serves as a powerful container and manager for multiple `Compon
 -   **Behaviour**:
     -   Enter confirms the focused field and moves to the next one. A field that fails validation keeps the focus.
     -   Enter on the last field submits the form only if every child is valid; otherwise focus jumps to the first invalid field.
-    -   A focused `Textarea` is the exception: Enter inserts a new line, and `Esc` (or `Ctrl+D`) confirms the field. `Up`/`Down` move between its lines and leave the field only from the first or the last one.
+    -   A focused `Textarea` is the exception: Enter inserts a new line, and `Esc` (or `Ctrl+D`) confirms the field. In a `Form` with `allowEsc: true`, `Esc` cancels the whole form instead and only `Ctrl+D` confirms the field. `Up`/`Down` move between its lines and leave the field only from the first or the last one.
 
 ### `Slider` Class
 
