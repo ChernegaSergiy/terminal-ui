@@ -98,4 +98,18 @@ final class NumberInputTest extends TestCase
         $this->assertTrue($input->isDone());
         $this->assertSame(18, $input->getResult());
     }
+
+    public function testEscCancelsOnlyWhenAllowed() : void
+    {
+        $component = new NumberInput('Age');
+        $component->handleKey(Key::Esc);
+        $this->assertFalse($component->isDone());
+        $this->assertNotNull($component->getResult());
+
+        $component = new NumberInput('Age', allowEsc: true);
+        $component->handleKey(Key::Esc);
+        $this->assertTrue($component->isDone());
+        $this->assertTrue($component->isCancelled());
+        $this->assertNull($component->getResult());
+    }
 }

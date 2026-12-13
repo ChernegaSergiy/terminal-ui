@@ -19,14 +19,20 @@ class NumberInput extends AbstractComponent
 
     public function __construct(
         string $prompt,
-        ?ValidatorInterface $validator = null
+        ?ValidatorInterface $validator = null,
+        bool $allowEsc = false
     ) {
         parent::__construct($prompt);
         $this->validator = $validator;
+        $this->allowEsc = $allowEsc;
     }
 
     public function handleKey(Key|string $key) : void
     {
+        if ($this->handleCancel($key)) {
+            return;
+        }
+
         $this->errorMessage = null; // Clear previous error on new input
 
         if (Key::Enter === $key) {
@@ -41,8 +47,12 @@ class NumberInput extends AbstractComponent
         }
     }
 
-    public function getResult() : int
+    public function getResult() : ?int
     {
+        if ($this->cancelled) {
+            return null;
+        }
+
         return (int) $this->current_value;
     }
 
