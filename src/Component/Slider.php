@@ -12,6 +12,13 @@ use ChernegaSergiy\TerminalUi\Terminal\Key;
  */
 class Slider extends AbstractComponent
 {
+    /**
+     * Width of the progress bar in terminal cells.
+     */
+    private const BAR_WIDTH = 50;
+    private const BAR_FILLED = '█';
+    private const BAR_EMPTY = '░';
+
     private int $min;
     private int $max;
     private int $value;
@@ -106,13 +113,12 @@ class Slider extends AbstractComponent
     public function render() : string
     {
         // Progress bar
-        $bar_width = 50;
         $range = $this->max - $this->min;
         $percentage = $range > 0 ? ($this->value - $this->min) / $range : 1.0;
-        $filled = (int) ($bar_width * $percentage);
+        $filled = (int) (self::BAR_WIDTH * $percentage);
 
-        $bar = Ansi::style(Ansi::CYAN, str_repeat("█", $filled))
-            . Ansi::style(Ansi::GRAY, str_repeat("░", $bar_width - $filled));
+        $bar = Ansi::style(Ansi::CYAN, str_repeat(self::BAR_FILLED, $filled))
+            . Ansi::style(Ansi::GRAY, str_repeat(self::BAR_EMPTY, self::BAR_WIDTH - $filled));
 
         return implode("\n", [
             $this->label,
