@@ -17,7 +17,6 @@ class Menu extends AbstractComponent
      */
     private array $items;
     private int $selected = 0;
-    private bool $cancelled = false;
     private string $navigationInstruction;
 
     /**
@@ -33,12 +32,17 @@ class Menu extends AbstractComponent
         string $navigationInstruction = 'Use ↑↓ to navigate, Enter to select, ESC to cancel'
     ) {
         parent::__construct($title);
+        $this->allowEsc = true;
         $this->items = array_values($items);
         $this->navigationInstruction = $navigationInstruction;
     }
 
     public function handleKey(Key|string $key) : void
     {
+        if ($this->handleCancel($key)) {
+            return;
+        }
+
         if (Key::Up === $key && $this->selected > 0) {
             $this->selected--;
         } elseif (Key::Down === $key && $this->selected < count($this->items) - 1) {
@@ -48,10 +52,6 @@ class Menu extends AbstractComponent
         } elseif (Key::End === $key) {
             $this->selected = max(0, count($this->items) - 1);
         } elseif (Key::Enter === $key) {
-            $this->cancelled = false;
-            $this->done = true;
-        } elseif (Key::Esc === $key) {
-            $this->cancelled = true;
             $this->done = true;
         }
     }

@@ -22,7 +22,6 @@ class MultiSelect extends AbstractComponent
     /** @var array<int|string, bool> Map of option key => is selected. */
     private array $selected = [];
     private int $cursor = 0;
-    private bool $cancelled = false;
     private ?int $min;
     private ?int $max;
     private ?string $errorMessage = null;
@@ -45,6 +44,7 @@ class MultiSelect extends AbstractComponent
         string $instruction = 'Use ↑↓ to navigate, Space to toggle, a to toggle all, Enter to confirm, ESC to cancel'
     ) {
         parent::__construct($title);
+        $this->allowEsc = true;
         $this->options = $options;
         $this->keys = array_keys($options);
         $this->min = $min;
@@ -58,12 +58,15 @@ class MultiSelect extends AbstractComponent
 
     public function handleKey(Key|string $key) : void
     {
+        if ($this->handleCancel($key)) {
+            return;
+        }
+
         $this->errorMessage = null;
         $count = count($this->keys);
 
         if (0 === $count) {
-            if (Key::Enter === $key || Key::Esc === $key) {
-                $this->cancelled = Key::Esc === $key;
+            if (Key::Enter === $key) {
                 $this->done = true;
             }
             return;
@@ -94,12 +97,8 @@ class MultiSelect extends AbstractComponent
         } elseif (Key::Enter === $key) {
             $this->errorMessage = $this->validate();
             if (null === $this->errorMessage) {
-                $this->cancelled = false;
                 $this->done = true;
             }
-        } elseif (Key::Esc === $key) {
-            $this->cancelled = true;
-            $this->done = true;
         }
     }
 
@@ -159,11 +158,6 @@ class MultiSelect extends AbstractComponent
             $values[$key] = $this->options[$key] ?? '';
         }
         return $values;
-    }
-
-    public function isCancelled() : bool
-    {
-        return $this->cancelled;
     }
 
     public function getCursor() : int

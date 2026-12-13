@@ -90,4 +90,14 @@ final class MenuTest extends TestCase
         $menu->handleKey(Key::End);
         $this->assertSame(0, $menu->getResult());
     }
+
+    public function testCancellationIsFinal() : void
+    {
+        $menu = new Menu('Menu', ['A', 'B']);
+        $menu->handleKey(Key::Esc);
+        $menu->handleKey(Key::Enter);
+
+        $this->assertTrue($menu->isCancelled());
+        $this->assertNull($menu->getResult());
+    }
 }
