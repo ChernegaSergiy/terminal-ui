@@ -15,7 +15,7 @@ class Confirm extends AbstractComponent
     private bool $value;
     private string $yes;
     private string $no;
-    private string $instruction;
+    private ?string $instruction;
 
     /**
      * @param string $label       The question/prompt to confirm.
@@ -29,17 +29,23 @@ class Confirm extends AbstractComponent
         bool $default = true,
         string $yes = 'Yes',
         string $no = 'No',
-        string $instruction = 'Use ← → / y/n to select, Enter to confirm'
+        ?string $instruction = null,
+        bool $allowEsc = false
     ) {
         parent::__construct($label);
         $this->value = $default;
         $this->yes = $yes;
         $this->no = $no;
         $this->instruction = $instruction;
+        $this->allowEsc = $allowEsc;
     }
 
     public function handleKey(Key|string $key) : void
     {
+        if ($this->handleCancel($key)) {
+            return;
+        }
+
         if (Key::Left === $key || Key::Up === $key) {
             $this->value = true;
         } elseif (Key::Right === $key || Key::Down === $key) {
@@ -65,8 +71,12 @@ class Confirm extends AbstractComponent
         }
     }
 
-    public function getResult() : bool
+    public function getResult() : ?bool
     {
+        if ($this->cancelled) {
+            return null;
+        }
+
         return $this->value;
     }
 
@@ -87,7 +97,7 @@ class Confirm extends AbstractComponent
 
     public function getInstruction() : string
     {
-        return $this->instruction;
+        return $this->instruction ?? 'Use ← → / y/n to select, Enter to confirm' . $this->escHint();
     }
 
     public function render() : string
@@ -108,9 +118,10 @@ class Confirm extends AbstractComponent
             $choices,
         ];
 
-        if ('' !== $this->instruction) {
+        $instruction = $this->getInstruction();
+        if ('' !== $instruction) {
             $lines[] = '';
-            $lines[] = Ansi::style(Ansi::GRAY, $this->instruction);
+            $lines[] = Ansi::style(Ansi::GRAY, $instruction);
         }
 
         return implode("\n", $lines);
