@@ -17,28 +17,34 @@ class Menu extends AbstractComponent
      */
     private array $items;
     private int $selected = 0;
-    private bool $cancelled = false;
-    private string $navigationInstruction;
+    private ?string $navigationInstruction;
 
     /**
      * Menu constructor.
      *
      * @param string        $title                 The title of the menu.
      * @param array<string> $items                 An array of menu items (strings).
-     * @param string        $navigationInstruction
+     * @param string|null   $navigationInstruction Instructions displayed below the items; a default is shown when null.
+     * @param bool          $allowEsc              Whether Esc cancels the menu.
      */
     public function __construct(
         string $title,
         array $items,
-        string $navigationInstruction = 'Use ↑↓ to navigate, Enter to select, ESC to cancel'
+        ?string $navigationInstruction = null,
+        bool $allowEsc = true
     ) {
         parent::__construct($title);
+        $this->allowEsc = $allowEsc;
         $this->items = array_values($items);
         $this->navigationInstruction = $navigationInstruction;
     }
 
     public function handleKey(Key|string $key) : void
     {
+        if ($this->handleCancel($key)) {
+            return;
+        }
+
         if (Key::Up === $key && $this->selected > 0) {
             $this->selected--;
         } elseif (Key::Down === $key && $this->selected < count($this->items) - 1) {
@@ -48,10 +54,6 @@ class Menu extends AbstractComponent
         } elseif (Key::End === $key) {
             $this->selected = max(0, count($this->items) - 1);
         } elseif (Key::Enter === $key) {
-            $this->cancelled = false;
-            $this->done = true;
-        } elseif (Key::Esc === $key) {
-            $this->cancelled = true;
             $this->done = true;
         }
     }
@@ -78,7 +80,7 @@ class Menu extends AbstractComponent
         }
 
         $lines[] = '';
-        $lines[] = Ansi::style(Ansi::GRAY, $this->navigationInstruction);
+        $lines[] = Ansi::style(Ansi::GRAY, $this->navigationInstruction ?? 'Use ↑↓ to navigate, Enter to select' . $this->escHint());
 
         return implode("\n", $lines);
     }

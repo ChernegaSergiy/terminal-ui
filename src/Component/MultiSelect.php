@@ -22,11 +22,10 @@ class MultiSelect extends AbstractComponent
     /** @var array<int|string, bool> Map of option key => is selected. */
     private array $selected = [];
     private int $cursor = 0;
-    private bool $cancelled = false;
     private ?int $min;
     private ?int $max;
     private ?string $errorMessage = null;
-    private string $instruction;
+    private ?string $instruction;
 
     /**
      * @param string                    $title       The title/prompt of the multi-select.
@@ -34,7 +33,8 @@ class MultiSelect extends AbstractComponent
      * @param array<int, int|string>    $default     Keys/indices pre-selected by default.
      * @param int|null                  $min         Minimum required number of selected items.
      * @param int|null                  $max         Maximum allowed number of selected items.
-     * @param string                    $instruction Instructions displayed below the list.
+     * @param string|null               $instruction Instructions displayed below the list; a default is shown when null.
+     * @param bool                      $allowEsc    Whether Esc cancels the selection.
      */
     public function __construct(
         string $title,
@@ -42,9 +42,11 @@ class MultiSelect extends AbstractComponent
         array $default = [],
         ?int $min = null,
         ?int $max = null,
-        string $instruction = 'Use ↑↓ to navigate, Space to toggle, a to toggle all, Enter to confirm, ESC to cancel'
+        ?string $instruction = null,
+        bool $allowEsc = true
     ) {
         parent::__construct($title);
+        $this->allowEsc = $allowEsc;
         $this->options = $options;
         $this->keys = array_keys($options);
         $this->min = $min;
@@ -58,12 +60,15 @@ class MultiSelect extends AbstractComponent
 
     public function handleKey(Key|string $key) : void
     {
+        if ($this->handleCancel($key)) {
+            return;
+        }
+
         $this->errorMessage = null;
         $count = count($this->keys);
 
         if (0 === $count) {
-            if (Key::Enter === $key || Key::Esc === $key) {
-                $this->cancelled = Key::Esc === $key;
+            if (Key::Enter === $key) {
                 $this->done = true;
             }
             return;
@@ -94,12 +99,8 @@ class MultiSelect extends AbstractComponent
         } elseif (Key::Enter === $key) {
             $this->errorMessage = $this->validate();
             if (null === $this->errorMessage) {
-                $this->cancelled = false;
                 $this->done = true;
             }
-        } elseif (Key::Esc === $key) {
-            $this->cancelled = true;
-            $this->done = true;
         }
     }
 
@@ -161,11 +162,6 @@ class MultiSelect extends AbstractComponent
         return $values;
     }
 
-    public function isCancelled() : bool
-    {
-        return $this->cancelled;
-    }
-
     public function getCursor() : int
     {
         return $this->cursor;
@@ -186,7 +182,7 @@ class MultiSelect extends AbstractComponent
         }
 
         $lines[] = '';
-        $lines[] = Ansi::style(Ansi::GRAY, $this->instruction);
+        $lines[] = Ansi::style(Ansi::GRAY, $this->instruction ?? 'Use ↑↓ to navigate, Space to toggle, a to toggle all, Enter to confirm' . $this->escHint());
 
         if (null !== $this->errorMessage) {
             $lines[] = '';

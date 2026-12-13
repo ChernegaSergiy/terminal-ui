@@ -19,26 +19,28 @@ class SearchSelect extends AbstractComponent
     private array $options;
     private string $query = '';
     private int $selectedIndex = 0;
-    private bool $cancelled = false;
     private int $limit;
     private ?string $placeholder;
-    private string $instruction;
+    private ?string $instruction;
 
     /**
      * @param string                    $title       The title/prompt of the searchable select.
      * @param array<int|string, string> $options     Array of options (indexed or associative).
      * @param string|null               $placeholder Placeholder for the search query when empty.
      * @param int                       $limit       Maximum number of visible items in the filtered list.
-     * @param string                    $instruction Instructions displayed below the list.
+     * @param string|null               $instruction Instructions displayed below the list; a default is shown when null.
+     * @param bool                      $allowEsc    Whether Esc cancels the selection.
      */
     public function __construct(
         string $title,
         array $options,
         ?string $placeholder = 'Type to search...',
         int $limit = 7,
-        string $instruction = 'Type to filter, ↑↓ to navigate, Enter to select, ESC to cancel'
+        ?string $instruction = null,
+        bool $allowEsc = true
     ) {
         parent::__construct($title);
+        $this->allowEsc = $allowEsc;
         $this->options = $options;
         $this->placeholder = $placeholder;
         $this->limit = max(1, $limit);
@@ -47,6 +49,10 @@ class SearchSelect extends AbstractComponent
 
     public function handleKey(Key|string $key) : void
     {
+        if ($this->handleCancel($key)) {
+            return;
+        }
+
         $filtered = $this->getFilteredKeys();
         $count = count($filtered);
 
@@ -64,12 +70,8 @@ class SearchSelect extends AbstractComponent
             $this->selectedIndex = max(0, $count - 1);
         } elseif (Key::Enter === $key) {
             if ($count > 0) {
-                $this->cancelled = false;
                 $this->done = true;
             }
-        } elseif (Key::Esc === $key) {
-            $this->cancelled = true;
-            $this->done = true;
         } elseif (Key::Backspace === $key) {
             if (mb_strlen($this->query) > 0) {
                 $this->query = mb_substr($this->query, 0, -1);
@@ -139,11 +141,6 @@ class SearchSelect extends AbstractComponent
         return $this->selectedIndex;
     }
 
-    public function isCancelled() : bool
-    {
-        return $this->cancelled;
-    }
-
     public function render() : string
     {
         $lines = [Ansi::style(Ansi::BOLD_CYAN, $this->label), ''];
@@ -185,7 +182,7 @@ class SearchSelect extends AbstractComponent
         }
 
         $lines[] = '';
-        $lines[] = Ansi::style(Ansi::GRAY, $this->instruction);
+        $lines[] = Ansi::style(Ansi::GRAY, $this->instruction ?? 'Type to filter, ↑↓ to navigate, Enter to select' . $this->escHint());
 
         return implode("\n", $lines);
     }

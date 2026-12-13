@@ -29,13 +29,15 @@ class TextInput extends AbstractComponent
      * @param ValidatorInterface|null $validator   Optional validator to check input validity.
      * @param string|null             $placeholder Placeholder shown when input is empty.
      * @param int|null                $maxLength   Maximum allowed character length.
+     * @param bool                    $allowEsc    Whether Esc cancels the input.
      */
     public function __construct(
         string $prompt,
         string $default = '',
         ?ValidatorInterface $validator = null,
         ?string $placeholder = null,
-        ?int $maxLength = null
+        ?int $maxLength = null,
+        bool $allowEsc = false
     ) {
         parent::__construct($prompt);
         $this->value = $default;
@@ -43,10 +45,15 @@ class TextInput extends AbstractComponent
         $this->validator = $validator;
         $this->placeholder = $placeholder;
         $this->maxLength = $maxLength;
+        $this->allowEsc = $allowEsc;
     }
 
     public function handleKey(Key|string $key) : void
     {
+        if ($this->handleCancel($key)) {
+            return;
+        }
+
         $this->errorMessage = null; // Clear previous error on key press
 
         if (Key::Enter === $key) {
@@ -94,8 +101,12 @@ class TextInput extends AbstractComponent
         }
     }
 
-    public function getResult() : string
+    public function getResult() : ?string
     {
+        if ($this->cancelled) {
+            return null;
+        }
+
         return $this->value;
     }
 

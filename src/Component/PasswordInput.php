@@ -23,15 +23,17 @@ class PasswordInput extends TextInput
      * @param string|null             $placeholder Placeholder shown when input is empty.
      * @param int|null                $maxLength   Maximum allowed character length.
      * @param string                  $mask        Masking character (default: '*'). Empty string hides input entirely.
+     * @param bool                    $allowEsc    Whether Esc cancels the input.
      */
     public function __construct(
         string $prompt,
         ?ValidatorInterface $validator = null,
         ?string $placeholder = null,
         ?int $maxLength = null,
-        string $mask = '*'
+        string $mask = '*',
+        bool $allowEsc = false
     ) {
-        parent::__construct($prompt, '', $validator, $placeholder, $maxLength);
+        parent::__construct($prompt, '', $validator, $placeholder, $maxLength, $allowEsc);
         $this->mask = $mask;
     }
 

@@ -157,4 +157,14 @@ final class MultiSelectTest extends TestCase
         $this->assertTrue($select2->isDone());
         $this->assertTrue($select2->isCancelled());
     }
+
+    public function testEscCanBeDisallowed() : void
+    {
+        $component = new MultiSelect('Pick', ['a' => 'A'], allowEsc: false);
+        $component->handleKey(Key::Esc);
+
+        $this->assertFalse($component->isDone());
+        $this->assertFalse($component->isCancelled());
+        $this->assertStringNotContainsString('ESC to cancel', $component->render());
+    }
 }

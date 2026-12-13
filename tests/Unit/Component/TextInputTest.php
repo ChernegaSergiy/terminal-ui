@@ -180,4 +180,18 @@ final class TextInputTest extends TestCase
         $rendered = $input->render();
         $this->assertStringContainsString('Word:', $rendered);
     }
+
+    public function testEscCancelsOnlyWhenAllowed() : void
+    {
+        $component = new TextInput('Name');
+        $component->handleKey(Key::Esc);
+        $this->assertFalse($component->isDone());
+        $this->assertNotNull($component->getResult());
+
+        $component = new TextInput('Name', allowEsc: true);
+        $component->handleKey(Key::Esc);
+        $this->assertTrue($component->isDone());
+        $this->assertTrue($component->isCancelled());
+        $this->assertNull($component->getResult());
+    }
 }

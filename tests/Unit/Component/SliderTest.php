@@ -129,4 +129,19 @@ final class SliderTest extends TestCase
         $this->assertStringContainsString('Fixed', $rendered);
         $this->assertStringContainsString('10 / 10', $rendered);
     }
+
+    public function testEscCancelsOnlyWhenAllowed() : void
+    {
+        $component = new Slider('Volume', 0, 10);
+        $component->handleKey(Key::Esc);
+        $this->assertFalse($component->isDone());
+        $this->assertNotNull($component->getResult());
+
+        $component = new Slider('Volume', 0, 10, allowEsc: true);
+        $component->handleKey(Key::Esc);
+        $this->assertTrue($component->isDone());
+        $this->assertTrue($component->isCancelled());
+        $this->assertNull($component->getResult());
+        $this->assertStringContainsString('ESC to cancel', $component->render());
+    }
 }

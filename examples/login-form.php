@@ -36,7 +36,7 @@ try {
         'password' => new PasswordInput('Password', placeholder: 'Enter password', validator: $passwordValidator),
         'note' => new Textarea('Session notes', placeholder: 'Optional notes for this session...', rows: 3, cols: 50),
         'remember' => new Checkbox('Remember session', true),
-    ]);
+    ], allowEsc: true);
 
     $results = Runner::run($loginForm);
 

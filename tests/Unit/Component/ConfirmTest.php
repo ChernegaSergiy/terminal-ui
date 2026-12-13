@@ -221,4 +221,19 @@ final class ConfirmTest extends TestCase
         $this->assertTrue($form->isDone());
         $this->assertSame(['terms' => true], $form->getResult());
     }
+
+    public function testEscCancelsOnlyWhenAllowed() : void
+    {
+        $component = new Confirm('Sure?');
+        $component->handleKey(Key::Esc);
+        $this->assertFalse($component->isDone());
+        $this->assertNotNull($component->getResult());
+
+        $component = new Confirm('Sure?', allowEsc: true);
+        $component->handleKey(Key::Esc);
+        $this->assertTrue($component->isDone());
+        $this->assertTrue($component->isCancelled());
+        $this->assertNull($component->getResult());
+        $this->assertStringContainsString('ESC to cancel', $component->render());
+    }
 }

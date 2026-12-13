@@ -106,6 +106,14 @@ public function handleKey(Key|string $key): void
 }
 ```
 
+### Cancelling with `Esc`
+
+Pass `allowEsc: true` to let the user dismiss a component with `Esc`. The component is then done, `isCancelled()` returns `true` and `getResult()` returns `null`.
+
+-   `Menu`, `MultiSelect` and `SearchSelect` allow it by default; pass `allowEsc: false` to turn it off.
+-   All other components ignore `Esc` by default, except `Textarea`, which submits on it. With `allowEsc: true`, `Textarea` is submitted with `Ctrl+D`.
+-   A cancelled field cancels the whole `Form`. A `Form` with `allowEsc: true` handles `Esc` before its fields.
+
 ### `Form` Class
 
 The `Form` class serves as a powerful container and manager for multiple `Component` objects, enabling the creation of complex interactive terminal forms.
@@ -119,19 +127,19 @@ The `Form` class serves as a powerful container and manager for multiple `Compon
 
 -   **Constructor**:
     ```php
-    public function __construct(string $title, array $fields = [])
+    public function __construct(string $title, array $fields = [], bool $allowEsc = false)
     ```
     -   `$title` (string): The title displayed above the form.
     -   `$fields` (array<string, Component>): The child components keyed by field name, in the order they are shown. More can be added later with `add()`. A list without names throws an `InvalidArgumentException`.
 
 -   **Adding fields**: `add(string $name, Component $component): static` appends a field and returns the form, so calls can be chained. The name must be non-empty and unique within the form; use `add()` instead of the constructor array for names that PHP would turn into integer keys (e.g. `'2024'`).
 
--   **Result**: `getResult()` returns an array keyed by field name, e.g. `['age' => 25]`.
+-   **Result**: `getResult()` returns an array keyed by field name, e.g. `['age' => 25]`, or `null` if the form was cancelled.
 
 -   **Behaviour**:
     -   Enter confirms the focused field and moves to the next one. A field that fails validation keeps the focus.
     -   Enter on the last field submits the form only if every child is valid; otherwise focus jumps to the first invalid field.
-    -   A focused `Textarea` is the exception: Enter inserts a new line, and `Esc` (or `Ctrl+D`) confirms the field. `Up`/`Down` move between its lines and leave the field only from the first or the last one.
+    -   A focused `Textarea` is the exception: Enter inserts a new line, and `Esc` (or `Ctrl+D`) confirms the field. In a `Form` with `allowEsc: true`, `Esc` cancels the whole form instead and only `Ctrl+D` confirms the field. `Up`/`Down` move between its lines and leave the field only from the first or the last one.
 
 ### `Slider` Class
 
@@ -139,23 +147,23 @@ An interactive component designed for selecting a numeric value within a defined
 
 -   **Constructor**:
     ```php
-    public function __construct(string $label, int $min, int $max, ?int $default = null, int $step = 1, string $changeValueInstruction = '← → to change the value, Enter to confirm', string $quickInputInstruction = 'Or type a digit for quick input')
+    public function __construct(string $label, int $min, int $max, ?int $default = null, int $step = 1, ?string $changeValueInstruction = null, string $quickInputInstruction = 'Or type a digit for quick input', bool $allowEsc = false)
     ```
     -   `$label` (string): The prompt or label displayed for the slider.
     -   `$min` (int): The minimum allowed value for the slider.
     -   `$max` (int): The maximum allowed value for the slider.
     -   `$default` (int|null): The initial value of the slider. If `null`, it defaults to `$min`.
     -   `$step` (int): The increment/decrement amount when adjusting the slider value.
-    -   `$changeValueInstruction` (string): Optional. The instruction message for changing the value (default: '← → to change the value, Enter to confirm').
+    -   `$changeValueInstruction` (string|null): Optional. The instruction message for changing the value (default: `'← → to change the value, Enter to confirm'`, with `', ESC to cancel'` appended when `allowEsc` is true).
     -   `$quickInputInstruction` (string): Optional. The instruction message for quick input (default: 'Or type a digit for quick input').
 
 ### `NumberInput` Class
 
-An interactive component for capturing a number from the user: it accepts digits only (up to 3 characters) and returns an `int`. It delegates validation to external `ValidatorInterface` implementations.
+An interactive component for capturing a number from the user: it accepts digits only (up to 3 characters) and returns an `int` (`null` if cancelled). It delegates validation to external `ValidatorInterface` implementations.
 
 -   **Constructor**:
     ```php
-    public function __construct(string $prompt, ?ValidatorInterface $validator = null)
+    public function __construct(string $prompt, ?ValidatorInterface $validator = null, bool $allowEsc = false)
     ```
     -   `$prompt` (string): The message displayed to the user asking for input.
     -   `$validator` (ValidatorInterface|null): An optional validator instance to apply to the input. If provided, the input will only be considered "done" if the validator returns `null` (i.e., no error).
@@ -171,7 +179,8 @@ An interactive component for capturing a text string from the user. It supports 
         string $default = '',
         ?ValidatorInterface $validator = null,
         ?string $placeholder = null,
-        ?int $maxLength = null
+        ?int $maxLength = null,
+        bool $allowEsc = false
     )
     ```
     -   `$prompt` (string): The message displayed to the user asking for input.
@@ -191,7 +200,8 @@ An interactive component for secret/password input. Inherits full cursor navigat
         ?ValidatorInterface $validator = null,
         ?string $placeholder = null,
         ?int $maxLength = null,
-        string $mask = '*'
+        string $mask = '*',
+        bool $allowEsc = false
     )
     ```
     -   `$prompt` (string): The message displayed to the user asking for input.
@@ -204,7 +214,7 @@ An interactive component for secret/password input. Inherits full cursor navigat
 
 An interactive multi-line text input component for capturing larger blocks of text (descriptions, notes, messages). It features a bordered viewport box with automatic vertical scrolling indicators, 2D cursor navigation across lines (`Up`/`Down`, `Left`/`Right`, `Home`/`End`, `PageUp`/`PageDown`), line insertion on `Enter`, multi-byte UTF-8 support, optional placeholder, maximum length constraint with a live counter, and external validation via `ValidatorInterface`.
 
-Submission is performed by pressing `Esc` (or `Ctrl+D`).
+Submission is performed by pressing `Esc` (or `Ctrl+D`). With `allowEsc: true`, `Esc` cancels instead.
 
 -   **Constructor**:
     ```php
@@ -216,7 +226,8 @@ Submission is performed by pressing `Esc` (or `Ctrl+D`).
         ?int $maxLength = null,
         int $rows = 5,
         int $cols = 50,
-        string $instruction = 'Enter for new line, Esc to submit'
+        ?string $instruction = null,
+        bool $allowEsc = false
     )
     ```
     -   `$prompt` (string): The message displayed to the user asking for input.
@@ -226,9 +237,9 @@ Submission is performed by pressing `Esc` (or `Ctrl+D`).
     -   `$maxLength` (int|null): Optional. Maximum allowed character length.
     -   `$rows` (int): Optional. Number of visible text rows inside the box (minimum: `1`, default: `5`).
     -   `$cols` (int): Optional. Inner width of visible text rows (minimum: `10`, default: `50`).
-    -   `$instruction` (string): Optional. Instruction hint displayed below the textarea (default: `'Enter for new line, Esc to submit'`).
+    -   `$instruction` (string|null): Optional. Instruction hint displayed below the textarea (default: `'Enter for new line, Esc to submit'` when `allowEsc` is false, or `'Enter for new line, Ctrl+D to submit, ESC to cancel'` when `allowEsc` is true).
 
--   **Result**: `getResult(): string` returns the entered multi-line text.
+-   **Result**: `getResult(): ?string` returns the entered multi-line text, or `null` if cancelled.
 
 ### `Checkbox` Class
 
@@ -239,14 +250,15 @@ An interactive component for a single yes/no choice. `Space` toggles the checkbo
     public function __construct(
         string $label,
         bool $default_checked = false,
-        string $instruction = 'Press Space to toggle, Enter to confirm'
+        ?string $instruction = null,
+        bool $allowEsc = false
     )
     ```
     -   `$label` (string): The text displayed next to the checkbox.
     -   `$default_checked` (bool): Optional. The initial state (default: `false`).
-    -   `$instruction` (string): Optional. The instruction message shown under the checkbox.
+    -   `$instruction` (string|null): Optional. The instruction message shown under the checkbox.
 
--   **Result**: `getResult(): bool` returns `true` if the checkbox is checked.
+-   **Result**: `getResult(): ?bool` returns `true` if the checkbox is checked, `false` if not, or `null` if cancelled.
 
 ### `Confirm` Class
 
@@ -259,16 +271,17 @@ An interactive binary confirmation prompt. Users toggle or select between two ch
         bool $default = true,
         string $yes = 'Yes',
         string $no = 'No',
-        string $instruction = 'Use ← → / y/n to select, Enter to confirm'
+        ?string $instruction = null,
+        bool $allowEsc = false
     )
     ```
     -   `$label` (string): The prompt/question displayed to the user.
     -   `$default` (bool): Optional. The initial state (default: `true`).
     -   `$yes` (string): Optional. Label for the affirmative option (default: `'Yes'`).
     -   `$no` (string): Optional. Label for the negative option (default: `'No'`).
-    -   `$instruction` (string): Optional. The instruction message shown under the choices.
+    -   `$instruction` (string|null): Optional. The instruction message shown under the choices.
 
--   **Result**: `getResult(): bool` returns `true` if affirmative is selected, `false` otherwise.
+-   **Result**: `getResult(): ?bool` returns `true` if affirmative is selected, `false` if not, or `null` if cancelled.
 
 ### `Menu` Class
 
@@ -279,12 +292,13 @@ An interactive single-choice menu. Users move through the items with `Up`/`Down`
     public function __construct(
         string $title,
         array $items,
-        string $navigationInstruction = 'Use ↑↓ to navigate, Enter to select, ESC to cancel'
+        ?string $navigationInstruction = null,
+        bool $allowEsc = true
     )
     ```
     -   `$title` (string): The title displayed above the menu.
     -   `$items` (array): A list of item labels (strings).
-    -   `$navigationInstruction` (string): Optional. The instruction message shown under the items.
+    -   `$navigationInstruction` (string|null): Optional. The instruction message shown under the items.
 
 -   **Result**: `getResult(): ?int` returns the zero-based index of the chosen item, or `null` if the menu was cancelled with `Esc`.
 
@@ -300,7 +314,8 @@ An interactive multiple-selection menu component. Users navigate through options
         array $default = [],
         ?int $min = null,
         ?int $max = null,
-        string $instruction = 'Use ↑↓ to navigate, Space to toggle, a to toggle all, Enter to confirm, ESC to cancel'
+        ?string $instruction = null,
+        bool $allowEsc = true
     )
     ```
     -   `$title` (string): The title/prompt displayed above the list.
@@ -308,7 +323,7 @@ An interactive multiple-selection menu component. Users navigate through options
     -   `$default` (array): Array of keys/indices pre-selected by default.
     -   `$min` (int|null): Optional. Minimum required number of selected items.
     -   `$max` (int|null): Optional. Maximum allowed number of selected items.
-    -   `$instruction` (string): Optional navigation instructions text.
+    -   `$instruction` (string|null): Optional navigation instructions text.
 
 -   **Results**:
     -   `getResult(): ?array`: Returns array of selected keys/indices, or `null` if cancelled with `Esc`.
@@ -325,14 +340,15 @@ An interactive searchable selection component. Allows users to type a search que
         array $options,
         ?string $placeholder = 'Type to search...',
         int $limit = 7,
-        string $instruction = 'Type to filter, ↑↓ to navigate, Enter to select, ESC to cancel'
+        ?string $instruction = null,
+        bool $allowEsc = true
     )
     ```
     -   `$title` (string): The title/prompt displayed above the component.
     -   `$options` (array): Array of options (indexed list or associative `['key' => 'Label']`).
     -   `$placeholder` (string|null): Optional placeholder text for the search field when empty.
     -   `$limit` (int): Maximum number of visible items in the filtered list before scrolling.
-    -   `$instruction` (string): Optional instructions text.
+    -   `$instruction` (string|null): Optional instructions text.
 
 -   **Results**:
     -   `getResult(): int|string|null`: Returns the selected option's key, or `null` if cancelled or no match.

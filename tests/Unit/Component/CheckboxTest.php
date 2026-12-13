@@ -60,4 +60,19 @@ final class CheckboxTest extends TestCase
         $checkbox->handleKey(Key::Enter);
         $this->assertTrue($checkbox->isDone());
     }
+
+    public function testEscCancelsOnlyWhenAllowed() : void
+    {
+        $component = new Checkbox('Agree');
+        $component->handleKey(Key::Esc);
+        $this->assertFalse($component->isDone());
+        $this->assertNotNull($component->getResult());
+
+        $component = new Checkbox('Agree', allowEsc: true);
+        $component->handleKey(Key::Esc);
+        $this->assertTrue($component->isDone());
+        $this->assertTrue($component->isCancelled());
+        $this->assertNull($component->getResult());
+        $this->assertStringContainsString('ESC to cancel', $component->render());
+    }
 }
