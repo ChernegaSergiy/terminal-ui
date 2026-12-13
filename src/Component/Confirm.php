@@ -18,11 +18,12 @@ class Confirm extends AbstractComponent
     private ?string $instruction;
 
     /**
-     * @param string $label       The question/prompt to confirm.
-     * @param bool   $default     The initial selection (true for yes, false for no).
-     * @param string $yes         Custom label for the affirmative option.
-     * @param string $no          Custom label for the negative option.
-     * @param string $instruction Navigation instructions shown below the options.
+     * @param string      $label       The question/prompt to confirm.
+     * @param bool        $default     The initial selection (true for yes, false for no).
+     * @param string      $yes         Custom label for the affirmative option.
+     * @param string      $no          Custom label for the negative option.
+     * @param string|null $instruction Navigation instructions shown below the options; a default is shown when null.
+     * @param bool        $allowEsc    Whether Esc cancels the confirmation.
      */
     public function __construct(
         string $label,
