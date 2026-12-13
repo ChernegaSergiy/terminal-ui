@@ -36,6 +36,16 @@ abstract class AbstractComponent implements Component
     }
 
     /**
+     * Lets Esc cancel the component.
+     */
+    public function allowEsc() : static
+    {
+        $this->allowEsc = true;
+
+        return $this;
+    }
+
+    /**
      * Whether the user has dismissed the component with Esc.
      */
     public function isCancelled() : bool

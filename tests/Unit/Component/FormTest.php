@@ -270,5 +270,29 @@ final class FormTest extends TestCase
         $this->assertStringContainsString('✗ Please fix the errors in the form.', $rendered);
         $this->assertStringContainsString('▶ Email:', $rendered);
     }
-}
 
+    public function testEscCancelsTheWholeFormWhenAllowed() : void
+    {
+        $textarea = new Textarea('Notes');
+        $form = new Form('Form', ['notes' => $textarea], allowEsc: true);
+        $this->assertStringContainsString('ESC to cancel', $form->render());
+        $this->assertStringContainsString('Ctrl+D to submit', $form->render());
+
+        $form->handleKey(Key::Esc);
+        $this->assertTrue($form->isDone());
+        $this->assertTrue($form->isCancelled());
+        $this->assertNull($form->getResult());
+    }
+
+    public function testCancelledFieldCancelsTheForm() : void
+    {
+        $form = new Form('Form', [
+            'name' => new TextInput('Name', allowEsc: true),
+            'agree' => new Checkbox('Agree'),
+        ]);
+        $form->handleKey(Key::Esc);
+
+        $this->assertTrue($form->isDone());
+        $this->assertNull($form->getResult());
+    }
+}

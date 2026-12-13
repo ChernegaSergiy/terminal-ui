@@ -22,13 +22,15 @@ class Form extends AbstractComponent
     /**
      * Form constructor.
      *
-     * @param  string                    $title  The title of the form.
-     * @param  array<string, Component>  $fields The fields keyed by name; the name is the key of the field in getResult().
+     * @param  string                    $title    The title of the form.
+     * @param  array<string, Component>  $fields   The fields keyed by name; the name is the key of the field in getResult().
+     * @param  bool                      $allowEsc Whether Esc cancels the whole form.
      * @throws \InvalidArgumentException If a field is not keyed by a non-empty string name.
      */
-    public function __construct(string $title, array $fields = [])
+    public function __construct(string $title, array $fields = [], bool $allowEsc = false)
     {
         parent::__construct($title);
+        $this->allowEsc = $allowEsc;
 
         foreach ($fields as $name => $component) {
             if (! is_string($name)) {
@@ -54,6 +56,11 @@ class Form extends AbstractComponent
             throw new \InvalidArgumentException("The form already has a field named '{$name}'.");
         }
 
+        // Esc belongs to the form here, so a textarea must not offer it for submitting.
+        if ($this->allowEsc && $component instanceof Textarea) {
+            $component->allowEsc();
+        }
+
         $this->names[] = $name;
         $this->components[] = $component;
 
@@ -62,6 +69,10 @@ class Form extends AbstractComponent
 
     public function handleKey(Key|string $key) : void
     {
+        if ($this->handleCancel($key)) {
+            return;
+        }
+
         $this->submitFailed = false;
 
         $current_component = $this->components[$this->focusedIndex] ?? null;
@@ -90,7 +101,9 @@ class Form extends AbstractComponent
                 }
             }
 
-            $current_component->handleKey($key);
+            if (! $this->passKey($current_component, $key)) {
+                return;
+            }
 
             if ($current_component->isDone() && $current_component->isValid()) {
                 if ($this->focusedIndex === count($this->components) - 1) {
@@ -114,7 +127,9 @@ class Form extends AbstractComponent
             // Move focus to the previous component
             $this->focusedIndex = ($this->focusedIndex - 1 + count($this->components)) % count($this->components);
         } elseif (Key::Enter === $key) {
-            $current_component->handleKey($key); // Pass Enter to the current component
+            if (! $this->passKey($current_component, $key)) {
+                return;
+            }
 
             if ($current_component->isValid()) {
                 // If current component is valid, try to move to the next or submit
@@ -135,8 +150,25 @@ class Form extends AbstractComponent
             // If current component is not valid, focus remains on it.
         } else {
             // Pass other keys to the currently focused component
-            $current_component->handleKey($key);
+            $this->passKey($current_component, $key);
         }
+    }
+
+    /**
+     * Passes a key to a field. A field that gets cancelled cancels the whole form.
+     *
+     * @return bool False if the form has been cancelled.
+     */
+    private function passKey(Component $component, Key|string $key) : bool
+    {
+        $component->handleKey($key);
+
+        if ($component instanceof AbstractComponent && $component->isCancelled()) {
+            $this->cancelled = true;
+            $this->done = true;
+        }
+
+        return ! $this->cancelled;
     }
 
     private function focusFirstInvalid() : void
@@ -161,6 +193,10 @@ class Form extends AbstractComponent
 
     public function getResult() : mixed
     {
+        if ($this->cancelled) {
+            return null;
+        }
+
         $results = [];
         foreach ($this->components as $index => $component) {
             $name = $this->names[$index] ?? (string) $index;
@@ -183,7 +219,7 @@ class Form extends AbstractComponent
             $lines[] = '';
         }
 
-        $lines[] = Ansi::style(Ansi::GRAY, 'Use ↑↓/Tab to navigate, Enter to confirm and move on');
+        $lines[] = Ansi::style(Ansi::GRAY, 'Use ↑↓/Tab to navigate, Enter to confirm and move on' . $this->escHint());
         if ($this->submitFailed) {
             $lines[] = Ansi::style(Ansi::RED, '✗ Please fix the errors in the form.');
         }
