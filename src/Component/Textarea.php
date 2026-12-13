@@ -6,6 +6,7 @@ namespace ChernegaSergiy\TerminalUi\Component;
 
 use ChernegaSergiy\TerminalUi\Terminal\Ansi;
 use ChernegaSergiy\TerminalUi\Terminal\Key;
+use ChernegaSergiy\TerminalUi\Terminal\Layout;
 use ChernegaSergiy\TerminalUi\Validator\ValidatorInterface;
 
 /**
@@ -16,6 +17,16 @@ use ChernegaSergiy\TerminalUi\Validator\ValidatorInterface;
  */
 class Textarea extends AbstractComponent
 {
+    /**
+     * Cells the box adds around the text columns: one space on each side.
+     */
+    private const FRAME_PADDING = 2;
+
+    /**
+     * Drawn after the last character of the cursor line.
+     */
+    private const CURSOR_AT_END = '_';
+
     protected string $value;
     protected int $cursorPosition;
     protected ?string $errorMessage = null;
@@ -296,35 +307,29 @@ class Textarea extends AbstractComponent
         }
     }
 
+    /**
+     * Draws a horizontal edge of the box, optionally with a scroll indicator in the middle.
+     */
+    private function border(string $leftCorner, string $rightCorner, string $indicator) : string
+    {
+        return Layout::rule($leftCorner, $rightCorner, $this->cols + self::FRAME_PADDING, $indicator, Ansi::GRAY);
+    }
+
+    /**
+     * Draws one text row of the box. $plain is the visible text without styling,
+     * so the row can be padded to the full width of the box.
+     */
+    private function row(string $styled = '', string $plain = '') : string
+    {
+        return '│ ' . $styled . Layout::padding($plain, $this->cols) . ' │';
+    }
+
     public function render() : string
     {
         $allLines = explode("\n", $this->value);
         $totalLines = count($allLines);
         [$cursorRow, $cursorCol] = $this->getCursorRowAndCol();
         $isPlaceholder = 0 === mb_strlen($this->value) && null !== $this->placeholder && '' !== $this->placeholder;
-
-        // Top border with scroll indicator if scrolled down
-        if ($this->scrollOffset > 0) {
-            $indicator = mb_substr(" ↑ ({$this->scrollOffset} more) ", 0, $this->cols + 2);
-            $dashes = ($this->cols + 2) - mb_strlen($indicator);
-            $left = (int) floor($dashes / 2);
-            $right = $dashes - $left;
-            $topBorder = '┌' . str_repeat('─', max(0, $left)) . Ansi::style(Ansi::GRAY, $indicator) . str_repeat('─', max(0, $right)) . '┐';
-        } else {
-            $topBorder = '┌' . str_repeat('─', $this->cols + 2) . '┐';
-        }
-
-        // Bottom border with scroll indicator if lines remain below
-        $linesBelow = max(0, $totalLines - ($this->scrollOffset + $this->rows));
-        if ($linesBelow > 0) {
-            $indicator = mb_substr(" ↓ ({$linesBelow} more) ", 0, $this->cols + 2);
-            $dashes = ($this->cols + 2) - mb_strlen($indicator);
-            $left = (int) floor($dashes / 2);
-            $right = $dashes - $left;
-            $bottomBorder = '└' . str_repeat('─', max(0, $left)) . Ansi::style(Ansi::GRAY, $indicator) . str_repeat('─', max(0, $right)) . '┘';
-        } else {
-            $bottomBorder = '└' . str_repeat('─', $this->cols + 2) . '┘';
-        }
 
         $middleRows = [];
         for ($r = 0; $r < $this->rows; $r++) {
@@ -335,9 +340,7 @@ class Textarea extends AbstractComponent
 
             if ($isPlaceholder && 0 === $r) {
                 $slice = mb_strimwidth((string) $this->placeholder, 0, $this->cols);
-                $rendered = Ansi::style(Ansi::GRAY, $slice);
-                $padding = str_repeat(' ', max(0, $this->cols - mb_strwidth($slice)));
-                $middleRows[] = '│ ' . $rendered . $padding . ' │';
+                $middleRows[] = $this->row(Ansi::style(Ansi::GRAY, $slice), $slice);
                 continue;
             }
 
@@ -348,8 +351,9 @@ class Textarea extends AbstractComponent
                 $relCursor = $cursorCol - $hOffset;
 
                 if ($cursorCol >= $lineLen) {
-                    $rendered = Ansi::style(Ansi::BOLD_YELLOW, $visibleSlice . '_');
-                    $padding = str_repeat(' ', max(0, $this->cols - (mb_strwidth($visibleSlice) + 1)));
+                    // The cursor sits after the last character and takes one extra cell.
+                    $plain = $visibleSlice . self::CURSOR_AT_END;
+                    $middleRows[] = $this->row(Ansi::style(Ansi::BOLD_YELLOW, $plain), $plain);
                 } else {
                     $before = mb_substr($visibleSlice, 0, $relCursor);
                     $cursorChar = mb_substr($visibleSlice, $relCursor, 1);
@@ -357,18 +361,19 @@ class Textarea extends AbstractComponent
                     $rendered = Ansi::style(Ansi::BOLD_YELLOW, $before)
                         . Ansi::style(Ansi::INVERSE, $cursorChar)
                         . Ansi::style(Ansi::BOLD_YELLOW, $after);
-                    $padding = str_repeat(' ', max(0, $this->cols - mb_strwidth($visibleSlice)));
+                    $middleRows[] = $this->row($rendered, $visibleSlice);
                 }
-                $middleRows[] = '│ ' . $rendered . $padding . ' │';
             } elseif ($lineExists) {
                 $visibleSlice = mb_strimwidth($lineText, 0, $this->cols);
-                $rendered = Ansi::style(Ansi::BOLD_YELLOW, $visibleSlice);
-                $padding = str_repeat(' ', max(0, $this->cols - mb_strwidth($visibleSlice)));
-                $middleRows[] = '│ ' . $rendered . $padding . ' │';
+                $middleRows[] = $this->row(Ansi::style(Ansi::BOLD_YELLOW, $visibleSlice), $visibleSlice);
             } else {
-                $middleRows[] = '│ ' . str_repeat(' ', $this->cols) . ' │';
+                $middleRows[] = $this->row();
             }
         }
+
+        $linesBelow = max(0, $totalLines - ($this->scrollOffset + $this->rows));
+        $topBorder = $this->border('┌', '┐', $this->scrollOffset > 0 ? " ↑ ({$this->scrollOffset} more) " : '');
+        $bottomBorder = $this->border('└', '┘', $linesBelow > 0 ? " ↓ ({$linesBelow} more) " : '');
 
         $lines = [$this->label, '', $topBorder];
         foreach ($middleRows as $row) {
