@@ -295,4 +295,25 @@ final class FormTest extends TestCase
         $this->assertTrue($form->isDone());
         $this->assertNull($form->getResult());
     }
+
+    public function testCancelledTextareaCancelsTheForm() : void
+    {
+        $form = new Form('Form', ['notes' => new Textarea('Notes', allowEsc: true)]);
+        $form->handleKey(Key::Esc);
+
+        $this->assertTrue($form->isCancelled());
+        $this->assertNull($form->getResult());
+    }
+
+    public function testEnterOnAlreadyCancelledFieldCancelsTheForm() : void
+    {
+        $checkbox = new Checkbox('Agree', allowEsc: true);
+        $checkbox->handleKey(Key::Esc);
+
+        $form = new Form('Form', ['agree' => $checkbox]);
+        $form->handleKey(Key::Enter);
+
+        $this->assertTrue($form->isCancelled());
+        $this->assertNull($form->getResult());
+    }
 }
