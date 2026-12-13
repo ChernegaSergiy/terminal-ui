@@ -453,6 +453,7 @@ final class TextareaTest extends TestCase
         $textarea = new Textarea('Notes:', 'text', allowEsc: true);
         $this->assertStringContainsString('Ctrl+D to submit, ESC to cancel', $textarea->render());
         $textarea->handleKey(Key::Esc);
+        $this->assertTrue($textarea->isDone());
         $this->assertTrue($textarea->isCancelled());
         $this->assertNull($textarea->getResult());
 
