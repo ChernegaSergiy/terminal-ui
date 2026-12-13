@@ -350,8 +350,14 @@ final class TextareaTest extends TestCase
         // Move cursor inside text
         $textarea->handleKey(Key::Left);
         $textarea->handleKey(Key::Left);
+        Ansi::setEnabled(true);
         $outputInside = $textarea->render();
-        $this->assertStringContainsString('echo 1;', $outputInside);
+        $this->assertStringContainsString(
+            Ansi::style(Ansi::BOLD_YELLOW, 'echo ')
+                . Ansi::style(Ansi::INVERSE, '1')
+                . Ansi::style(Ansi::BOLD_YELLOW, ';'),
+            $outputInside
+        );
     }
 
     public function testRenderWithVerticalScrollingIndicators() : void
