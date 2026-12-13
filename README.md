@@ -224,8 +224,8 @@ Submission is performed by pressing `Esc` (or `Ctrl+D`).
     -   `$validator` (ValidatorInterface|null): Optional. Validator instance to check input validity.
     -   `$placeholder` (string|null): Optional. Placeholder text shown when input is empty.
     -   `$maxLength` (int|null): Optional. Maximum allowed character length.
-    -   `$rows` (int): Optional. Number of visible text rows inside the box (default: `5`).
-    -   `$cols` (int): Optional. Inner width of visible text rows (default: `50`).
+    -   `$rows` (int): Optional. Number of visible text rows inside the box (minimum: `1`, default: `5`).
+    -   `$cols` (int): Optional. Inner width of visible text rows (minimum: `10`, default: `50`).
     -   `$instruction` (string): Optional. Instruction hint displayed below the textarea (default: `'Enter for new line, Esc to submit'`).
 
 -   **Result**: `getResult(): string` returns the entered multi-line text.
