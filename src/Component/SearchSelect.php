@@ -28,7 +28,8 @@ class SearchSelect extends AbstractComponent
      * @param array<int|string, string> $options     Array of options (indexed or associative).
      * @param string|null               $placeholder Placeholder for the search query when empty.
      * @param int                       $limit       Maximum number of visible items in the filtered list.
-     * @param string                    $instruction Instructions displayed below the list.
+     * @param string|null               $instruction Instructions displayed below the list; a default is shown when null.
+     * @param bool                      $allowEsc    Whether Esc cancels the selection.
      */
     public function __construct(
         string $title,
