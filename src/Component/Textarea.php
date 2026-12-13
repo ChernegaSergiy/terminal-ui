@@ -254,13 +254,18 @@ class Textarea extends AbstractComponent
      */
     private function getHorizontalOffset(string $line, int $cursorCol) : int
     {
-        $cursorChar = mb_substr($line, $cursorCol, 1);
+        $characters = preg_split('//u', $line, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $cursorChar = $characters[$cursorCol] ?? '';
         $cursorWidth = '' === $cursorChar ? 1 : mb_strwidth($cursorChar);
-        $width = mb_strwidth(mb_substr($line, 0, $cursorCol));
+
+        $width = 0;
+        for ($i = 0; $i < $cursorCol; $i++) {
+            $width += mb_strwidth($characters[$i] ?? '');
+        }
 
         $offset = 0;
         while ($width + $cursorWidth > $this->cols) {
-            $width -= mb_strwidth(mb_substr($line, $offset, 1));
+            $width -= mb_strwidth($characters[$offset] ?? '');
             $offset++;
         }
 
