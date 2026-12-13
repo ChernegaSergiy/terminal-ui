@@ -57,7 +57,7 @@ class PasswordInput extends TextInput
             $after = str_repeat($this->mask, max(0, $len - $this->cursorPosition - 1));
 
             $inputLine = Ansi::style(Ansi::BOLD_YELLOW, $before)
-                . Ansi::style('7', $cursorChar)
+                . Ansi::style(Ansi::INVERSE, $cursorChar)
                 . Ansi::style(Ansi::BOLD_YELLOW, $after);
         }
 
