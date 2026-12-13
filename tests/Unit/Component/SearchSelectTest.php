@@ -173,4 +173,14 @@ final class SearchSelectTest extends TestCase
         $rendered = $select->render();
         $this->assertStringContainsString('(Showing 3 of 10 matches)', $rendered);
     }
+
+    public function testEscCanBeDisallowed() : void
+    {
+        $component = new SearchSelect('Pick', ['a' => 'A'], allowEsc: false);
+        $component->handleKey(Key::Esc);
+
+        $this->assertFalse($component->isDone());
+        $this->assertFalse($component->isCancelled());
+        $this->assertStringNotContainsString('ESC to cancel', $component->render());
+    }
 }

@@ -100,4 +100,14 @@ final class MenuTest extends TestCase
         $this->assertTrue($menu->isCancelled());
         $this->assertNull($menu->getResult());
     }
+
+    public function testEscCanBeDisallowed() : void
+    {
+        $component = new Menu('Pick', ['A', 'B'], allowEsc: false);
+        $component->handleKey(Key::Esc);
+
+        $this->assertFalse($component->isDone());
+        $this->assertFalse($component->isCancelled());
+        $this->assertStringNotContainsString('ESC to cancel', $component->render());
+    }
 }

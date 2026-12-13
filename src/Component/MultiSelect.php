@@ -25,7 +25,7 @@ class MultiSelect extends AbstractComponent
     private ?int $min;
     private ?int $max;
     private ?string $errorMessage = null;
-    private string $instruction;
+    private ?string $instruction;
 
     /**
      * @param string                    $title       The title/prompt of the multi-select.
@@ -41,10 +41,11 @@ class MultiSelect extends AbstractComponent
         array $default = [],
         ?int $min = null,
         ?int $max = null,
-        string $instruction = 'Use ↑↓ to navigate, Space to toggle, a to toggle all, Enter to confirm, ESC to cancel'
+        ?string $instruction = null,
+        bool $allowEsc = true
     ) {
         parent::__construct($title);
-        $this->allowEsc = true;
+        $this->allowEsc = $allowEsc;
         $this->options = $options;
         $this->keys = array_keys($options);
         $this->min = $min;
@@ -180,7 +181,7 @@ class MultiSelect extends AbstractComponent
         }
 
         $lines[] = '';
-        $lines[] = Ansi::style(Ansi::GRAY, $this->instruction);
+        $lines[] = Ansi::style(Ansi::GRAY, $this->instruction ?? 'Use ↑↓ to navigate, Space to toggle, a to toggle all, Enter to confirm' . $this->escHint());
 
         if (null !== $this->errorMessage) {
             $lines[] = '';

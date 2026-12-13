@@ -17,7 +17,7 @@ class Menu extends AbstractComponent
      */
     private array $items;
     private int $selected = 0;
-    private string $navigationInstruction;
+    private ?string $navigationInstruction;
 
     /**
      * Menu constructor.
@@ -29,10 +29,11 @@ class Menu extends AbstractComponent
     public function __construct(
         string $title,
         array $items,
-        string $navigationInstruction = 'Use ↑↓ to navigate, Enter to select, ESC to cancel'
+        ?string $navigationInstruction = null,
+        bool $allowEsc = true
     ) {
         parent::__construct($title);
-        $this->allowEsc = true;
+        $this->allowEsc = $allowEsc;
         $this->items = array_values($items);
         $this->navigationInstruction = $navigationInstruction;
     }
@@ -78,7 +79,7 @@ class Menu extends AbstractComponent
         }
 
         $lines[] = '';
-        $lines[] = Ansi::style(Ansi::GRAY, $this->navigationInstruction);
+        $lines[] = Ansi::style(Ansi::GRAY, $this->navigationInstruction ?? 'Use ↑↓ to navigate, Enter to select' . $this->escHint());
 
         return implode("\n", $lines);
     }

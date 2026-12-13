@@ -21,7 +21,7 @@ class SearchSelect extends AbstractComponent
     private int $selectedIndex = 0;
     private int $limit;
     private ?string $placeholder;
-    private string $instruction;
+    private ?string $instruction;
 
     /**
      * @param string                    $title       The title/prompt of the searchable select.
@@ -35,10 +35,11 @@ class SearchSelect extends AbstractComponent
         array $options,
         ?string $placeholder = 'Type to search...',
         int $limit = 7,
-        string $instruction = 'Type to filter, ↑↓ to navigate, Enter to select, ESC to cancel'
+        ?string $instruction = null,
+        bool $allowEsc = true
     ) {
         parent::__construct($title);
-        $this->allowEsc = true;
+        $this->allowEsc = $allowEsc;
         $this->options = $options;
         $this->placeholder = $placeholder;
         $this->limit = max(1, $limit);
@@ -180,7 +181,7 @@ class SearchSelect extends AbstractComponent
         }
 
         $lines[] = '';
-        $lines[] = Ansi::style(Ansi::GRAY, $this->instruction);
+        $lines[] = Ansi::style(Ansi::GRAY, $this->instruction ?? 'Type to filter, ↑↓ to navigate, Enter to select' . $this->escHint());
 
         return implode("\n", $lines);
     }

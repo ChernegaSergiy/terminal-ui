@@ -44,6 +44,14 @@ abstract class AbstractComponent implements Component
     }
 
     /**
+     * The part of a default instruction that describes Esc, empty when Esc does not cancel.
+     */
+    protected function escHint() : string
+    {
+        return $this->allowEsc ? ', ESC to cancel' : '';
+    }
+
+    /**
      * Cancels the component if the key is Esc and cancelling is allowed. Cancellation is final.
      *
      * @return bool True if the component is cancelled and the key must not be processed further.
