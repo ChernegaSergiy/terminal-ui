@@ -392,6 +392,22 @@ final class TextareaTest extends TestCase
         $this->assertStringContainsString('↓ (3 more)', $outputTop);
     }
 
+    public function testScrollIndicatorsFitNarrowBox() : void
+    {
+        $textarea = new Textarea('Story:', str_repeat("\n", 20), null, null, null, 1, 10);
+
+        // 20 lines above the viewport
+        $lines = explode("\n", $textarea->render());
+        $this->assertSame(14, mb_strwidth($lines[2]));
+
+        // 20 lines below the viewport
+        for ($i = 0; $i < 20; $i++) {
+            $textarea->handleKey(Key::Up);
+        }
+        $lines = explode("\n", $textarea->render());
+        $this->assertSame(14, mb_strwidth($lines[4]));
+    }
+
     public function testRenderHorizontalScrollWhenLineExceedsCols() : void
     {
         $longLine = str_repeat('A', 35);

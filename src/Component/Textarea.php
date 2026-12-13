@@ -270,7 +270,7 @@ class Textarea extends AbstractComponent
 
         // Top border with scroll indicator if scrolled down
         if ($this->scrollOffset > 0) {
-            $indicator = " ↑ ({$this->scrollOffset} more) ";
+            $indicator = mb_substr(" ↑ ({$this->scrollOffset} more) ", 0, $this->cols + 2);
             $dashes = ($this->cols + 2) - mb_strlen($indicator);
             $left = (int) floor($dashes / 2);
             $right = $dashes - $left;
@@ -282,7 +282,7 @@ class Textarea extends AbstractComponent
         // Bottom border with scroll indicator if lines remain below
         $linesBelow = max(0, $totalLines - ($this->scrollOffset + $this->rows));
         if ($linesBelow > 0) {
-            $indicator = " ↓ ({$linesBelow} more) ";
+            $indicator = mb_substr(" ↓ ({$linesBelow} more) ", 0, $this->cols + 2);
             $dashes = ($this->cols + 2) - mb_strlen($indicator);
             $left = (int) floor($dashes / 2);
             $right = $dashes - $left;
