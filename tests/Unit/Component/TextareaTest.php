@@ -417,6 +417,26 @@ final class TextareaTest extends TestCase
         $this->assertSame('│ ' . str_repeat('A', 14) . '_ │', explode("\n", $output)[3]);
     }
 
+    public function testRenderKeepsBoxWidthWithDoubleWidthCharacters() : void
+    {
+        $wide = str_repeat('漢', 12);
+        $placeholder = new Textarea('Notes:', '', null, $wide, null, 1, 11);
+        $textarea = new Textarea('Notes:', $wide . "\n" . $wide, null, null, null, 2, 11);
+
+        $rows = [
+            explode("\n", $placeholder->render())[3],
+            explode("\n", $textarea->render())[3], // line without the cursor
+            explode("\n", $textarea->render())[4], // cursor at the end of the line
+        ];
+        $textarea->handleKey(Key::Left);
+        $rows[] = explode("\n", $textarea->render())[4]; // cursor inside the line
+
+        foreach ($rows as $row) {
+            $this->assertSame(15, mb_strwidth($row), $row);
+        }
+        $this->assertSame('│ ' . str_repeat('漢', 5) . '  │', $rows[3]);
+    }
+
     public function testRenderWithErrorMessageAndMaxLengthCounter() : void
     {
         $validator = new CallbackValidator(static fn (string $val) => 'Invalid value');

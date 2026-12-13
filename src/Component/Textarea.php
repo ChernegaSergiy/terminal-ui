@@ -249,6 +249,25 @@ class Textarea extends AbstractComponent
     }
 
     /**
+     * Returns the index of the first character to show so that the cursor stays within the box.
+     * Widths are measured in terminal columns, so double-width characters count twice.
+     */
+    private function getHorizontalOffset(string $line, int $cursorCol) : int
+    {
+        $cursorChar = mb_substr($line, $cursorCol, 1);
+        $cursorWidth = '' === $cursorChar ? 1 : mb_strwidth($cursorChar);
+        $width = mb_strwidth(mb_substr($line, 0, $cursorCol));
+
+        $offset = 0;
+        while ($width + $cursorWidth > $this->cols) {
+            $width -= mb_strwidth(mb_substr($line, $offset, 1));
+            $offset++;
+        }
+
+        return $offset;
+    }
+
+    /**
      * Ensures the current cursor row is within the visible vertical window.
      */
     private function adjustScrollOffset() : void
@@ -299,7 +318,7 @@ class Textarea extends AbstractComponent
             $isCursorLine = ($lineIndex === $cursorRow);
 
             if ($isPlaceholder && 0 === $r) {
-                $slice = mb_substr((string) $this->placeholder, 0, $this->cols);
+                $slice = mb_strimwidth((string) $this->placeholder, 0, $this->cols);
                 $rendered = Ansi::style(Ansi::GRAY, $slice);
                 $padding = str_repeat(' ', max(0, $this->cols - mb_strwidth($slice)));
                 $middleRows[] = '│ ' . $rendered . $padding . ' │';
@@ -308,8 +327,8 @@ class Textarea extends AbstractComponent
 
             if ($isCursorLine) {
                 $lineLen = mb_strlen($lineText);
-                $hOffset = ($cursorCol >= $this->cols) ? ($cursorCol - $this->cols + 1) : 0;
-                $visibleSlice = mb_substr($lineText, $hOffset, $this->cols);
+                $hOffset = $this->getHorizontalOffset($lineText, $cursorCol);
+                $visibleSlice = mb_strimwidth(mb_substr($lineText, $hOffset), 0, $this->cols);
                 $relCursor = $cursorCol - $hOffset;
 
                 if ($cursorCol >= $lineLen) {
@@ -326,7 +345,7 @@ class Textarea extends AbstractComponent
                 }
                 $middleRows[] = '│ ' . $rendered . $padding . ' │';
             } elseif ($lineExists) {
-                $visibleSlice = mb_substr($lineText, 0, $this->cols);
+                $visibleSlice = mb_strimwidth($lineText, 0, $this->cols);
                 $rendered = Ansi::style(Ansi::BOLD_YELLOW, $visibleSlice);
                 $padding = str_repeat(' ', max(0, $this->cols - mb_strwidth($visibleSlice)));
                 $middleRows[] = '│ ' . $rendered . $padding . ' │';
