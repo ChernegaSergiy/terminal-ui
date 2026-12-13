@@ -237,7 +237,7 @@ Submission is performed by pressing `Esc` (or `Ctrl+D`). With `allowEsc: true`, 
     -   `$maxLength` (int|null): Optional. Maximum allowed character length.
     -   `$rows` (int): Optional. Number of visible text rows inside the box (minimum: `1`, default: `5`).
     -   `$cols` (int): Optional. Inner width of visible text rows (minimum: `10`, default: `50`).
-    -   `$instruction` (string|null): Optional. Instruction hint displayed below the textarea (default: `'Enter for new line, Esc to submit'`).
+    -   `$instruction` (string|null): Optional. Instruction hint displayed below the textarea (default: `'Enter for new line, Esc to submit'` when `allowEsc` is false, or `'Enter for new line, Ctrl+D to submit, ESC to cancel'` when `allowEsc` is true).
 
 -   **Result**: `getResult(): ?string` returns the entered multi-line text, or `null` if cancelled.
 
