@@ -13,7 +13,7 @@ use ChernegaSergiy\TerminalUi\Terminal\Key;
 class Checkbox extends AbstractComponent
 {
     private bool $checked;
-    private string $instruction;
+    private ?string $instruction;
 
     /**
      * Checkbox constructor.
@@ -24,15 +24,21 @@ class Checkbox extends AbstractComponent
     public function __construct(
         string $label,
         bool $default_checked = false,
-        string $instruction = 'Press Space to toggle, Enter to confirm'
+        ?string $instruction = null,
+        bool $allowEsc = false
     ) {
         parent::__construct($label);
         $this->checked = $default_checked;
         $this->instruction = $instruction;
+        $this->allowEsc = $allowEsc;
     }
 
     public function handleKey(Key|string $key) : void
     {
+        if ($this->handleCancel($key)) {
+            return;
+        }
+
         if (' ' === $key) {
             $this->checked = ! $this->checked;
         } elseif (Key::Enter === $key) {
@@ -40,8 +46,12 @@ class Checkbox extends AbstractComponent
         }
     }
 
-    public function getResult() : bool
+    public function getResult() : ?bool
     {
+        if ($this->cancelled) {
+            return null;
+        }
+
         return $this->checked;
     }
 
@@ -52,7 +62,7 @@ class Checkbox extends AbstractComponent
         return implode("\n", [
             "{$checkbox_char} {$this->label}",
             '',
-            Ansi::style(Ansi::GRAY, $this->instruction),
+            Ansi::style(Ansi::GRAY, $this->instruction ?? 'Press Space to toggle, Enter to confirm' . $this->escHint()),
         ]);
     }
 }
