@@ -95,7 +95,8 @@ final class MenuTest extends TestCase
     {
         $menu = new Menu('Menu', ['A', 'B']);
         $menu->handleKey(Key::Esc);
-        $menu->handleKey(Key::Enter);
+        $menu->handleKey(Key::Down);
+        $this->assertStringContainsString('▶ A', $menu->render());
 
         $this->assertTrue($menu->isCancelled());
         $this->assertNull($menu->getResult());
