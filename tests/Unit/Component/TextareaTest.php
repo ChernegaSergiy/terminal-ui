@@ -383,7 +383,7 @@ final class TextareaTest extends TestCase
         $textarea = new Textarea('Long text:', $longLine, null, null, null, 2, 15);
         $output = $textarea->render();
 
-        $this->assertStringContainsString('│', $output);
+        $this->assertSame('│ ' . str_repeat('A', 14) . '_ │', explode("\n", $output)[3]);
     }
 
     public function testRenderWithErrorMessageAndMaxLengthCounter() : void
