@@ -108,6 +108,21 @@ final class TextareaTest extends TestCase
         $this->assertSame('12345', $textarea->getValue());
     }
 
+    public function testDefaultExceedingMaxLengthIsNotSubmitted() : void
+    {
+        $textarea = new Textarea('Short:', '123456', null, null, 5);
+        $this->assertFalse($textarea->isValid());
+
+        $textarea->handleKey(Key::Esc);
+        $this->assertFalse($textarea->isDone());
+        $this->assertSame('Text must be at most 5 characters long.', $textarea->getErrorMessage());
+
+        $textarea->handleKey(Key::Backspace);
+        $textarea->handleKey(Key::Esc);
+        $this->assertTrue($textarea->isDone());
+        $this->assertSame('12345', $textarea->getResult());
+    }
+
     public function testEnterInsertsNewline() : void
     {
         $textarea = new Textarea('Input:', 'Line 1');

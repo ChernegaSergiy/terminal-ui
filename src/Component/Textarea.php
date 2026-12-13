@@ -222,6 +222,10 @@ class Textarea extends AbstractComponent
 
     private function validate() : ?string
     {
+        if (null !== $this->maxLength && mb_strlen($this->value) > $this->maxLength) {
+            return "Text must be at most {$this->maxLength} characters long.";
+        }
+
         return $this->validator?->validate($this->value);
     }
 
